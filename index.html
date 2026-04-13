@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<title>Moje Knihy</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0f1a; --bg2:#16162a; --bg3:#1e1e35; --card:#1c1c30; --card2:#232342;
+  --border:#2e2e52; --gold:#d4a853; --gold2:#f0c96a; --text:#e8e6f0;
+  --text2:#9896b8; --text3:#6b699a; --green:#4caf72; --red:#e05555; --blue:#5b8dee;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+.header{background:linear-gradient(135deg,#0f0f1a,#1a1630,#0f1428);border-bottom:1px solid var(--border);padding:14px 16px 12px;position:sticky;top:0;z-index:100}
+.header-top{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.logo{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold);flex:1;min-width:120px}
+.logo small{color:var(--text3);font-weight:400;font-size:12px;margin-left:6px}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap}
+.search-wrap{flex:1;min-width:160px;position:relative}
+.search-wrap input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px 8px 32px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+.search-wrap input:focus{border-color:var(--gold)}
+.search-wrap .si{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;pointer-events:none}
+select,.btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;outline:none;transition:all .2s}
+select:hover,.btn:hover{border-color:var(--gold)}
+.btn-gold{background:var(--gold);color:#0f0f1a;border-color:var(--gold);font-weight:600}
+.btn-gold:hover{background:var(--gold2)}
+
+.stats-bar{display:flex;gap:7px;flex-wrap:wrap;padding:8px 16px 4px}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--text2)}
+.stat b{color:var(--gold)}
+
+main{max-width:900px;margin:0 auto;padding:10px 12px 80px}
+.result-count{font-size:11px;color:var(--text3);padding:4px 2px 6px}
+
+/* Author groups */
+.author-group{margin-bottom:6px}
+.author-header{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;transition:background .2s}
+.author-header.collapsed{border-radius:var(--radius)}
+.author-toggle{cursor:pointer;flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.author-name-display{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;color:var(--gold);flex:1}
+.author-count{font-size:11px;color:var(--text3);white-space:nowrap}
+.chevron{color:var(--text3);font-size:11px;transition:transform .25s;flex-shrink:0}
+.author-header.collapsed .chevron{transform:rotate(-90deg)}
+.author-edit-input{flex:1;background:var(--bg3);border:1px solid var(--gold);border-radius:6px;padding:4px 8px;color:var(--gold);font-family:'Playfair Display',serif;font-size:15px;font-weight:600;outline:none}
+.author-actions{display:flex;gap:4px;align-items:center;flex-shrink:0}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:3px 5px;border-radius:5px;transition:all .2s;line-height:1}
+.icon-btn:hover{background:var(--bg3);color:var(--text)}
+.icon-btn.del:hover{color:var(--red)}
+
+.books-list{border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius) var(--radius);overflow:hidden}
+.books-list.hidden{display:none}
+
+/* Book rows */
+.book-row{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--card);border-bottom:1px solid var(--border);transition:background .15s}
+.book-row:last-child{border-bottom:none}
+.book-row:hover{background:var(--card2)}
+.book-num{font-size:11px;color:var(--text3);min-width:24px;text-align:right;font-weight:500;flex-shrink:0}
+.book-info{flex:1;min-width:0;cursor:pointer}
+.book-title-display{font-size:13px;font-weight:500;color:var(--text);line-height:1.35;margin-bottom:4px}
+.book-meta{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.book-title-input{width:100%;background:var(--bg3);border:1px solid var(--gold);border-radius:6px;padding:5px 8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;outline:none;margin-bottom:4px}
+.badge{font-size:10px;padding:2px 6px;border-radius:3px;font-weight:500;cursor:pointer;user-select:none;transition:all .2s;white-space:nowrap}
+.badge-read{background:#1a3326;color:var(--green);border:1px solid #2d5e48}
+.badge-unread{background:#1e1e35;color:#666;border:1px solid #2e2e52}
+.badge-own{background:#1a2640;color:var(--blue);border:1px solid #2a3d60}
+.badge-nown{background:#1e1e35;color:#555;border:1px solid #2e2e52}
+.badge:hover{filter:brightness(1.3)}
+.zanr-input{background:transparent;border:none;border-bottom:1px solid var(--border);padding:1px 4px;color:var(--text3);font-size:10px;outline:none;width:100px;font-family:'DM Sans',sans-serif;transition:border-color .2s}
+.zanr-input:focus{border-color:var(--gold);color:var(--text)}
+.note-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;flex-shrink:0}
+.book-actions{display:flex;gap:2px;align-items:center;flex-shrink:0}
+
+/* Add book row */
+.add-book-row{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--bg2);border-top:1px solid var(--border)}
+.add-book-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:5px 8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+.add-book-input:focus{border-color:var(--gold)}
+
+.add-author-wrap{display:none;gap:7px;margin-bottom:8px}
+.add-author-wrap input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+.add-author-wrap input:focus{border-color:var(--gold)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(5,5,15,.85);z-index:200;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.active{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px 16px 0 0;width:100%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.overlay.active .modal{transform:translateY(0)}
+.modal-header{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:flex-start}
+.modal-title-wrap{flex:1;min-width:0}
+.modal-title{font-family:'Playfair Display',serif;font-size:17px;font-weight:600;color:var(--gold2);line-height:1.3}
+.modal-author{font-size:12px;color:var(--text2);margin-top:3px}
+.modal-badges{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.close-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;flex-shrink:0;transition:all .2s}
+.close-btn:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.modal-body{flex:1;overflow-y:auto;padding:14px 18px}
+.modal-footer{padding:12px 18px;border-top:1px solid var(--border)}
+
+/* Notes - bullet style, no date */
+.notes-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:10px}
+.note-item{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid rgba(46,46,82,.4)}
+.note-item:last-child{border-bottom:none}
+.note-bullet{color:var(--gold);font-size:18px;line-height:1.35;flex-shrink:0}
+.note-text-view{flex:1;font-size:14px;line-height:1.65;color:var(--text);cursor:pointer;padding:2px 5px;border-radius:4px;transition:background .15s;white-space:pre-wrap;word-break:break-word}
+.note-text-view:hover{background:rgba(212,168,83,.07)}
+.note-text-edit{flex:1;background:var(--bg3);border:1px solid var(--gold);border-radius:6px;padding:7px 9px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;outline:none;resize:vertical;min-height:56px}
+.note-del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:3px 5px;border-radius:4px;flex-shrink:0;transition:all .2s;opacity:0;margin-top:2px}
+.note-item:hover .note-del-btn{opacity:1}
+.note-del-btn:hover{color:var(--red);background:rgba(224,85,85,.1)}
+.note-add-area{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.note-add-bullet{color:var(--text3);font-size:18px;line-height:1.35;flex-shrink:0;margin-top:7px}
+.note-add-area textarea{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;resize:none;min-height:58px;outline:none;transition:border-color .2s;line-height:1.65}
+.note-add-area textarea:focus{border-color:var(--gold)}
+.note-add-area textarea::placeholder{color:var(--text3)}
+.note-add-btn{background:var(--gold);border:none;border-radius:8px;color:#0f0f1a;font-weight:600;font-size:12px;padding:0 14px;cursor:pointer;height:36px;font-family:'DM Sans',sans-serif;align-self:flex-end;transition:background .2s;flex-shrink:0}
+.note-add-btn:hover{background:var(--gold2)}
+.no-notes{text-align:center;color:var(--text3);font-size:13px;padding:24px 0;font-style:italic}
+
+.scroll-top{position:fixed;bottom:18px;right:18px;background:var(--gold);color:#0f0f1a;border:none;border-radius:50%;width:40px;height:40px;font-size:17px;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:150;box-shadow:0 4px 20px rgba(212,168,83,.4)}
+.scroll-top.show{display:flex}
+.empty{text-align:center;padding:50px 20px;color:var(--text3);font-style:italic}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">📚 Moje Knihy <small id="hCount"></small></div>
+    <button class="btn btn-gold" onclick="showAddAuthor()">＋ Autor</button>
+    <button class="btn" onclick="exportJSON()">⬇ Export</button>
+    <button class="btn" onclick="document.getElementById('impFile').click()">⬆ Import</button>
+    <input type="file" id="impFile" accept=".json" style="display:none" onchange="importJSON(this)">
+  </div>
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="si">🔍</span>
+      <input type="text" id="searchInput" placeholder="Hledat název nebo autora…" oninput="renderList()">
+    </div>
+    <select id="fAuthor" onchange="renderList()"><option value="">Všichni autoři</option></select>
+    <select id="fZanr" onchange="renderList()"><option value="">Všechny žánry</option></select>
+    <select id="fCetl" onchange="renderList()">
+      <option value="">Vše</option>
+      <option value="ano">✅ Přečtené</option>
+      <option value="ne">📖 Nepřečtené</option>
+      <option value="mam">🏠 Vlastním</option>
+    </select>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat">Celkem <b id="sTotal">0</b></div>
+  <div class="stat">Přečteno <b id="sRead">0</b></div>
+  <div class="stat">Vlastním <b id="sOwn">0</b></div>
+  <div class="stat">Autorů <b id="sAuth">0</b></div>
+</div>
+
+<main>
+  <div class="add-author-wrap" id="addAuthWrap">
+    <input id="newAuthInput" placeholder="Jméno nového autora…">
+    <button class="btn btn-gold" onclick="confirmAddAuthor()">Přidat</button>
+    <button class="btn" onclick="hideAddAuthor()">✕</button>
+  </div>
+  <div id="resultCount" class="result-count"></div>
+  <div id="bookList"></div>
+  <div id="emptyState" class="empty" style="display:none">Nic nenalezeno 🔍</div>
+</main>
+
+<button class="scroll-top" id="scrollBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<div class="overlay" id="bOverlay" onclick="maybeClose(event,'bOverlay')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title" id="mTitle"></div>
+        <div class="modal-author" id="mAuthor"></div>
+        <div class="modal-badges" id="mBadges"></div>
+      </div>
+      <button class="close-btn" onclick="closeModal('bOverlay')">✕</button>
+    </div>
+    <div class="modal-body" id="notesList"></div>
+    <div class="modal-footer">
+      <div class="note-add-area">
+        <span class="note-add-bullet">•</span>
+        <textarea id="noteInput" placeholder="Napište poznámku… (Ctrl+Enter pro přidání)" rows="3"></textarea>
+        <button class="note-add-btn" onclick="addNote()">Přidat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SK='mojeKnihyData2';
+let books=[], curId=null, collapsed=new Set(), editingNote=null;
+
+const RAW=[{"id":1,"nazev":"7 návyků skutečně efektivních lidí","autor":"Stephen Covey","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":2,"nazev":"Tajemství pevné vůle","autor":"Kelly McGonnigal","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":3,"nazev":"Jak myslí milionáři","autor":"T. Harv Eker","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":4,"nazev":"Zbraně vlivu","autor":"Robert Cialdini","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":5,"nazev":"Síla zvyku","autor":"Charles Duhigg","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":6,"nazev":"48 zákonů moci","autor":"Robert Greene","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":7,"nazev":"Myšlení rychlé a pomalé","autor":"Daniel Kahneman","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":8,"nazev":"Nikdy nedělej kompromis","autor":"Chris Voss","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":9,"nazev":"Moc přítomného okamžiku","autor":"Eckhart Tolle","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":10,"nazev":"Atomové návyky","autor":"James Clear","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":11,"nazev":"Do důchodu mladý a bohatý","autor":"Robert Kiyosaki","mam":true,"cetl":false,"zanr":"byznys","poznamky":[]},{"id":12,"nazev":"Nápad za milion (Made to stick)","autor":"Chip Heat, Dan Heat","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":13,"nazev":"The millionaire fastlane","autor":"MJ DeMarco","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":14,"nazev":"Překážka jako výzva","autor":"Ryan Holiday","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":15,"nazev":"Překážka je cesta","autor":"Ryan Holiday","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":16,"nazev":"Člověk hledá smysl","autor":"Viktor Frankl","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":17,"nazev":"Těžké časy netrvají věčně, vytrvalý člověk je překoná","autor":"Robert Shuller","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":18,"nazev":"Proč spíme","autor":"Matthew Walker","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":19,"nazev":"Failing forward","autor":"John Maxwell","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":20,"nazev":"Jak se zbavit starostí a začít žít","autor":"Dále Carnegie","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":21,"nazev":"Myslete velkoryse","autor":"David Schwartz","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":22,"nazev":"Nestvůra z ostrova Jekyll","autor":"G. Edward Griffin","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":23,"nazev":"12 pravidel pro život: protilátka proti chaosu","autor":"Jordan B. Peterson","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":24,"nazev":"Paradox volby","autor":"Barry Shwartz","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":25,"nazev":"Naučím vás být bohatými","autor":"Remit Sethi","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":26,"nazev":"Psychologie peněz","autor":"Morgan Hausel","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":27,"nazev":"Skutečný krach - blížící se americký bankrot","autor":"Peter Schiff","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":28,"nazev":"Millionare success habits","autor":"Dean Graziosi","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":29,"nazev":"Psychologické triky","autor":"Dan Ariely","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":30,"nazev":"Kam se poděl můj sýr","autor":"Spencer Johnson","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":31,"nazev":"Důmyslné umění jak mít všechno u p…","autor":"Mark Manson","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":32,"nazev":"Your money or your life","autor":"Vicki Robin","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":33,"nazev":"Multi-orgasmic man","autor":"Mantak Chia","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":34,"nazev":"Rozvíjení mužské sexuální energie","autor":"Mantak Chia","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":35,"nazev":"Partneři a multiple orgasm","autor":"Mantak Chia","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":36,"nazev":"Sexualní reflexologie v praxi","autor":"Mantak Chia","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":37,"nazev":"Myslet jako Leonardo da Vinci (od str. 182)","autor":"Michael Gelb","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":38,"nazev":"How to make love all night","autor":"Barbara Keesling","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":39,"nazev":"Nastavení mysli (Mindset) audio","autor":"Carol Dweck","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":40,"nazev":"Moc podvědomí I.","autor":"Joseph Murphy","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":41,"nazev":"Psychokybernetika","autor":"Maxwell Maltz","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":42,"nazev":"Nekonečná síla","autor":"Tony Robbins","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":43,"nazev":"Dobrodružství sebeobjevování","autor":"Stanislav Grof","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":44,"nazev":"Holotropní vědomí","autor":"Stanislav Grof","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":45,"nazev":"The Art of seduction","autor":"Robert Greene","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":46,"nazev":"The Rational Male - Positive Masculinity","autor":"Rollo Tomassi","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":47,"nazev":"The Rational Male - Preventive medicine","autor":"Rollo Tomassi","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":48,"nazev":"The Rational Male - Religion","autor":"Rollo Tomassi","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":49,"nazev":"The Rational Male - Rollo Tomassi","autor":"Rollo Tomassi","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":50,"nazev":"Kybalion","autor":"Tři zasvěcenci","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":51,"nazev":"Cool guy","autor":"Jay Julio","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":52,"nazev":"Konec prokrastinace","autor":"Petr Ludwig","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":53,"nazev":"Pravidla úspěchu","autor":"Jack Canfield","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":54,"nazev":"Bohatý táta, chudý táta","autor":"Robert Kiyosaki","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":55,"nazev":"Proč ženy myslí tak, jak myslí","autor":"Louann Brizendine","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":56,"nazev":"Cesta pokojného bojovníka","autor":"Dan Millman","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":57,"nazev":"Cesta pravého muže","autor":"David Deida","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":58,"nazev":"Červená královna","autor":"Matt Ridley","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":59,"nazev":"Dokonalý svůdce","autor":"Oliver Kuhn","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":60,"nazev":"Nejneobyčejnější tajemství","autor":"Earl Nightingale","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":61,"nazev":"Inteligentní investor","autor":"Benjamin Graham","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":62,"nazev":"Investor a daně","autor":"Neznámý","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":63,"nazev":"Aladinův faktor","autor":"Jack Canfield","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":64,"nazev":"Jak sbalit ženu","autor":"Tomáš Baránek","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":65,"nazev":"Jistou cestou k bohatství","autor":"Wallace D. Wattles","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":66,"nazev":"Hra","autor":"Neil Strauss","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":67,"nazev":"Nejbohatší muž v Babylóně","autor":"George S. Clason","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":68,"nazev":"Největší obchodník na světě","autor":"Og Mandino","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":69,"nazev":"Pět jazyků lásky","autor":"Gary Chapman","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":70,"nazev":"Pravidla hry","autor":"Neil Strauss","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":71,"nazev":"Přemýšlej a zbohatni","autor":"Napoleon Hill","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":72,"nazev":"The Oxygen Advantage","autor":"Patrick McKeown","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":73,"nazev":"Antifragilita","autor":"Nassim Taleb","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":74,"nazev":"Disciplinovaný trader","autor":"Mark Douglas","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":75,"nazev":"Trading for a living","autor":"Alexander Elder","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":76,"nazev":"Zrádná nahodilost","autor":"Nassim Taleb","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":77,"nazev":"Signál a šum","autor":"Nate Silver","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":78,"nazev":"Trading in the zone","autor":"Mark Douglas","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":79,"nazev":"Jak jsem vydělal milion dolarů za rok obchodováním komodit","autor":"Williams Larry R.","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":80,"nazev":"Čtyřhodinové tělo","autor":"Tim Ferriss","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":81,"nazev":"Head strong","autor":"Dave Asprey","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":82,"nazev":"Beyond bodybuilding","autor":"Pavel Tsatsouline","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":83,"nazev":"Enter the kettlebell","autor":"Pavel Tsatsouline","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":84,"nazev":"Power to the people","autor":"Pavel Tsatsouline","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":85,"nazev":"Relax into stretching","autor":"Pavel Tsatsouline","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":86,"nazev":"Russian kettlebell challenge","autor":"Pavel Tsatsouline","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":87,"nazev":"Super joints","autor":"Pavel Tsatsouline","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":88,"nazev":"Muscle control","autor":"Max Sick","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":89,"nazev":"Jak získávat přátele a působit na lidi","autor":"Dále Carnegie","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":90,"nazev":"Jak udělat dojem a přesvědčit","autor":"Brian Tracy","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":91,"nazev":"Jak číst až 3x rychleji","autor":"Ondřej Lang","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":92,"nazev":"Mapa ke skutečnému bohatství","autor":"Roger James Hamilton","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":93,"nazev":"Restart","autor":"Jason Fried","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":94,"nazev":"Peníze a Zákon přitažlivosti","autor":"Esther Hicks, Jerry Hicks","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":95,"nazev":"Myslete velkoryse","autor":"David Schwartz","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":96,"nazev":"Jsi prostě borec","autor":"Jen Sincero","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":97,"nazev":"Jsi fakt borec - umíš vydělat prachy","autor":"Jen Sincero","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":98,"nazev":"Vliv: Síla přesvědčování a manipulace","autor":"Robert Cialdini","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":99,"nazev":"Peníze a zdravý selský rozum","autor":"Dan Ariely","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":100,"nazev":"Jak dosáhnout souhlasu","autor":"William Ury, Roger Fisher","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":101,"nazev":"Ustel si","autor":"William McRaven","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":102,"nazev":"Startup za pakatel","autor":"Chris Guillebeau","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":103,"nazev":"Hledání smyslu života","autor":"Viktor Frankl","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":104,"nazev":"Roztoč to!","autor":"Gary Vaynerchuk","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":105,"nazev":"Válka umění","autor":"Steven Pressfield","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":106,"nazev":"Moje tajemná zahrada","autor":"Nancy Friday","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":107,"nazev":"Síla našeho podvědomí","autor":"Joseph Murphy","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":108,"nazev":"Spent: Sex, Evolution, and Consumer Behavior","autor":"Geoffrey Miller","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":109,"nazev":"Mate: Become the Man Women Want","autor":"Geoffrey Miller","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":110,"nazev":"The Mating Mind","autor":"Geoffrey Miller","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":111,"nazev":"Proč jsou šťastné páry šťastné","autor":"Christian Thiel","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":112,"nazev":"Jak prokouknout lež a odhalit pravdu","autor":"Jack Nasher","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":113,"nazev":"Jak prokouknout druhé lidi","autor":"Joe Navarro","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":114,"nazev":"Velká kniha manipulativních technik","autor":"Andreas Edmüller, Thomas Wilhelm","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":115,"nazev":"Velký lexikon domácího kutila","autor":"Frank Niepel","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":116,"nazev":"Sebedůvěra - umění získat cokoliv chcete","autor":"Rob Yeung","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":117,"nazev":"Naučte se kreslit pravou mozkovou hemisférou","autor":"Betty Edwards","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":118,"nazev":"The Automatic Millionaire","autor":"David Bach","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":119,"nazev":"The Total Money Makeover","autor":"Dave Ramsey","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":120,"nazev":"Proměna","autor":"Chip Heath, Dan Heath","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":121,"nazev":"Nová země audio","autor":"Eckhart Tolle","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":122,"nazev":"Na cestě k vítězství","autor":"Terry Orlick","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":123,"nazev":"Moc versus síla","autor":"David Hawkins","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":124,"nazev":"Jak si správně přát","autor":"Pierre Franckh","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":125,"nazev":"Jak se stát atraktivním pro ženy","autor":"Petr Franěk","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":126,"nazev":"Kniha vyššího vědomí","autor":"Ken Keyes","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":127,"nazev":"Dvakrát měř, než rozhodneš!","autor":"Michael Mauboussin","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":128,"nazev":"Hledání dokonalosti","autor":"Thomas Peters, Robert Waterman","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":129,"nazev":"Co vás nenaučí na Harvardu","autor":"Mark McCormack","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":130,"nazev":"Minutový manažer v praxi","autor":"Kenneth Blanchard, Robert Lorber","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":131,"nazev":"Models: Attract Women Through Honesty","autor":"Mark Manson","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":132,"nazev":"Natural Attraction: 2-Book Bundle","autor":"Mateo Lambert","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":133,"nazev":"Psychopatův průvodce na cestě k úspěchu","autor":"Andy McNab, Kevin Dutton","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":134,"nazev":"Jak si zachovat sebedůvěru a moc při jednání s lidmi","autor":"Les Giblin","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":135,"nazev":"Alfa-trénink","autor":"Margarete Friebe","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":136,"nazev":"Kulturní vzorce","autor":"Ruth Benedictová","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":137,"nazev":"Čtyři dohody","autor":"Don Miguel Ruiz","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":138,"nazev":"Kniha vyššího vědomí (2)","autor":"Ken Keyes","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":139,"nazev":"Zámožnost všem","autor":"Tomáš Baťa","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":140,"nazev":"Hradla volty jednočipy","autor":"Martin Malý","mam":true,"cetl":true,"zanr":"","poznamky":[]},{"id":141,"nazev":"Porty, bajty, osmibajty","autor":"Martin Malý","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":142,"nazev":"Data, čipy, procesory","autor":"Martin Malý","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":143,"nazev":"Myslet, učit se... a zapomínat?","autor":"Frederic Vester","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":144,"nazev":"Magie a manipulace mysli","autor":"Derren Brown","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":145,"nazev":"Rychlé čtení","autor":"Tony Buzan","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":146,"nazev":"Trénink paměti","autor":"Tony Buzan","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":147,"nazev":"Používejte hlavu","autor":"Tony Buzan","mam":false,"cetl":false,"zanr":"naučná, osobní rozvoj","poznamky":[]},{"id":148,"nazev":"Myšlenkové mapy","autor":"Tony Buzan","mam":false,"cetl":false,"zanr":"naučná, osobní rozvoj","poznamky":[]},{"id":149,"nazev":"Když tělo řekne NE","autor":"Gabor Maté","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":150,"nazev":"Roztěkaná mysl","autor":"Gabor Maté","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":151,"nazev":"V říši hladových duchů","autor":"Gabor Maté","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":152,"nazev":"Tvorba business modelů","autor":"Alexander Osterwalder","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":153,"nazev":"Hrdina nebo psanec","autor":"Margaret Mark","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":154,"nazev":"Brand Gap","autor":"Marty Neumeier","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":155,"nazev":"Podnikatelský mýtus","autor":"Michael E. Gerber","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":156,"nazev":"Jak pracuje váš mozek","autor":"David Rock","mam":false,"cetl":false,"zanr":"naučná, věda","poznamky":[]},{"id":157,"nazev":"Emoční inteligence","autor":"Daniel Goleman","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":158,"nazev":"100M Offers","autor":"Alex Hormozi","mam":true,"cetl":false,"zanr":"","poznamky":[]},{"id":159,"nazev":"Pohon","autor":"Daniel Pink","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":160,"nazev":"Výhoda spokojenosti","autor":"Shawn Achor","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":161,"nazev":"Budoucnost organizací","autor":"Frederic Laloux","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":162,"nazev":"Pozitivní leader","autor":"Jan Mühlfeit","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":163,"nazev":"Psychologie peněz","autor":"Dan Ariely, Jeff Kreisler","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":164,"nazev":"Happy Money","autor":"Michael Norton","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":165,"nazev":"Zbavte se nepořádku s feng-šuej","autor":"Karen Kingston","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":166,"nazev":"Inkognito aneb Tajný život mozku","autor":"David Eagleman","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":167,"nazev":"Esencialismus","autor":"Greg McKeown","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":168,"nazev":"Simplicity – Síla jednoduchosti","autor":"Edward de Bono","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":169,"nazev":"Šest klobouků aneb Jak myslet","autor":"Edward de Bono","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":170,"nazev":"Pravdu mám já, určitě ne ty","autor":"Edward de Bono","mam":false,"cetl":false,"zanr":"","poznamky":[]},{"id":171,"nazev":"Musela jsem zemřít","autor":"Anita Moorjani","mam":false,"cetl":false,"zanr":"ezo","poznamky":[]},{"id":172,"nazev":"Na volné noze","autor":"Robert Vlach","mam":false,"cetl":false,"zanr":"byznys","poznamky":[]},{"id":173,"nazev":"Bystřejší mozek","autor":"Sanjay Gupta","mam":false,"cetl":false,"zanr":"zdraví, osobní rozvoj","poznamky":[]},{"id":174,"nazev":"Jak si dělat chytré poznámky","autor":"Sonke Ahrens","mam":false,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":175,"nazev":"Nauč se to!","autor":"Peter Brown","mam":false,"cetl":false,"zanr":"naučná, osobní rozvoj","poznamky":[]},{"id":176,"nazev":"Hrdina nebo psanec (2)","autor":"Margaret Mark","mam":false,"cetl":false,"zanr":"ekonomie, obchod","poznamky":[]},{"id":177,"nazev":"Rozvíjejte svůj mozek","autor":"Joe Dispenza","mam":false,"cetl":false,"zanr":"věda, naučná","poznamky":[]},{"id":178,"nazev":"Pravidla mozku","autor":"John Medina","mam":false,"cetl":false,"zanr":"věda, naučná","poznamky":[]},{"id":179,"nazev":"Úspěšná paměť","autor":"Michaela Karsten","mam":false,"cetl":false,"zanr":"paměť","poznamky":[]},{"id":180,"nazev":"Konec stárnutí","autor":"David Sinclair","mam":false,"cetl":false,"zanr":"zdraví","poznamky":[]},{"id":181,"nazev":"Cirkadiánní kód","autor":"Satchin Panda","mam":true,"cetl":true,"zanr":"zdraví","poznamky":[]},{"id":182,"nazev":"Proč spíme: Odhalte sílu spánku a snění","autor":"Matthew Walker","mam":false,"cetl":false,"zanr":"zdraví","poznamky":[]},{"id":183,"nazev":"Dech: Nové poznatky o ztraceném umění","autor":"James Nestor","mam":true,"cetl":true,"zanr":"zdraví","poznamky":[]},{"id":184,"nazev":"Prodávat je lidské","autor":"Daniel H. Pink","mam":false,"cetl":false,"zanr":"byznys","poznamky":[]},{"id":185,"nazev":"Před-svědčování","autor":"Robert Cialdini","mam":false,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":186,"nazev":"Úplně nová mysl","autor":"Daniel H. Pink","mam":false,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":187,"nazev":"ABC investování do realit","autor":"Ken McElroy","mam":true,"cetl":true,"zanr":"byznys, reality","poznamky":[]},{"id":188,"nazev":"Ukaž, co děláš!","autor":"Austin Kleon","mam":false,"cetl":false,"zanr":"naučná, osobní rozvoj","poznamky":[]},{"id":189,"nazev":"Ledový muž","autor":"Wim Hof","mam":false,"cetl":false,"zanr":"zdraví","poznamky":[]},{"id":190,"nazev":"The Millionaire Fastlane","autor":"M. J. DeMarco","mam":false,"cetl":false,"zanr":"finance","poznamky":[]},{"id":191,"nazev":"Zralá komunikace a jak na ni vyzrát","autor":"Petr Jasinski","mam":false,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":192,"nazev":"Pravidlo 10X","autor":"Grant Cardone","mam":true,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":193,"nazev":"Buďte posedlí, nebo buďte průměrní","autor":"Grant Cardone","mam":true,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":194,"nazev":"Příručka milionáře","autor":"Grant Cardone","mam":true,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":195,"nazev":"Prodej, nebo prodají tobě","autor":"Grant Cardone","mam":true,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":196,"nazev":"Uzavírání: příručka profesionálního prodejce","autor":"Grant Cardone","mam":true,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":197,"nazev":"Jestli nejsi první, budeš poslední","autor":"Grant Cardone","mam":true,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":198,"nazev":"Almanach Navala Ravikanta","autor":"Naval Ravikant","mam":true,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":199,"nazev":"Zpověď muže, který umí reklamu","autor":"David Ogilvy","mam":true,"cetl":false,"zanr":"byznys","poznamky":[]},{"id":200,"nazev":"Kdo se bojí smrti?","autor":"Jan van Helsing","mam":true,"cetl":false,"zanr":"ezo","poznamky":[]},{"id":201,"nazev":"LÉČENÍ Zázrak v nás","autor":"Clemens Kuby","mam":true,"cetl":false,"zanr":"ezo","poznamky":[]},{"id":202,"nazev":"Pilulka pravdy pro ztracené duše","autor":"Miloš Ouhrabka","mam":true,"cetl":true,"zanr":"vztahy","poznamky":[]},{"id":203,"nazev":"Almanach chudého Charlieho","autor":"Charlie Munger","mam":false,"cetl":false,"zanr":"finance","poznamky":[]},{"id":204,"nazev":"The Power Broker","autor":"Robert Caro","mam":false,"cetl":false,"zanr":"finance","poznamky":[]},{"id":205,"nazev":"Denní rituály","autor":"Mason Currey","mam":false,"cetl":false,"zanr":"osobní rozvoj","poznamky":[]},{"id":206,"nazev":"Prorok","autor":"Kahlil Gibran","mam":false,"cetl":false,"zanr":"duchovní","poznamky":[]},{"id":207,"nazev":"Rádce pravého muže","autor":"Robert Glover","mam":false,"cetl":false,"zanr":"vztahy","poznamky":[]},{"id":208,"nazev":"Umění odolnosti","autor":"Ross Edgley","mam":true,"cetl":true,"zanr":"fyzická příprava","poznamky":[]},{"id":209,"nazev":"Přestaň být hodným klukem!","autor":"Robert Glover","mam":true,"cetl":true,"zanr":"vztahy","poznamky":[]},{"id":210,"nazev":"Stocks for the Long Run","autor":"Jeremy Siegel","mam":true,"cetl":true,"zanr":"finance","poznamky":[]},{"id":211,"nazev":"Pravidlo 80/20","autor":"Richard Koch","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":212,"nazev":"Hovory k sobě","autor":"Marcus Aurelius","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":213,"nazev":"Síla, stabilita, mobilita","autor":"Václav Rázl","mam":true,"cetl":true,"zanr":"cvičení","poznamky":[]},{"id":214,"nazev":"The Man's Guide to Women","autor":"John Gottman","mam":true,"cetl":true,"zanr":"vztahy","poznamky":[]},{"id":215,"nazev":"Předávání ohně","autor":"Peter Podlesný","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":216,"nazev":"Triumf","autor":"Peter Sasín","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":217,"nazev":"Změň svůj dech","autor":"Rostislav Václavek","mam":true,"cetl":true,"zanr":"zdraví","poznamky":[]},{"id":218,"nazev":"Rande na 8 způsobů","autor":"John Gottman","mam":true,"cetl":true,"zanr":"vztahy","poznamky":[]},{"id":219,"nazev":"Co je v domě, není pro mě","autor":"Milan Jankovský","mam":true,"cetl":true,"zanr":"nemovitosti","poznamky":[]},{"id":220,"nazev":"Jak přelstít dábla","autor":"Napoleon Hill","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":221,"nazev":"Zbavte se zvyku být sami sebou","autor":"Joe Dispenza","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":222,"nazev":"Přežít","autor":"Peter Attia","mam":true,"cetl":true,"zanr":"zdraví","poznamky":[]},{"id":223,"nazev":"Mysli jako mnich","autor":"Jay Shetty","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":224,"nazev":"Posilování stresem","autor":"Pavel Kolář","mam":true,"cetl":true,"zanr":"zdraví","poznamky":[]},{"id":225,"nazev":"Stoikův průvodce pro každý den","autor":"Ryan Holiday","mam":true,"cetl":true,"zanr":"osobní rozvoj","poznamky":[]},{"id":226,"nazev":"Sapiens Stručné dějiny lidstva","autor":"Yuvah Noah Harari","mam":true,"cetl":true,"zanr":"obecné","poznamky":[]},{"id":227,"nazev":"Lovcův trénink","autor":"Michal Děd","mam":true,"cetl":true,"zanr":"vztahy","poznamky":[]},{"id":228,"nazev":"The Unplugged alpha","autor":"Richard Cooper","mam":true,"cetl":true,"zanr":"vztahy, rozvoj","poznamky":[]}];
+
+let nextId=229;
+
+function load(){
+  const s=localStorage.getItem(SK);
+  if(s){try{const p=JSON.parse(s);books=p.books||RAW.map(b=>({...b}));nextId=p.nextId||(Math.max(...books.map(b=>b.id))+1);return;}catch(e){}}
+  books=RAW.map(b=>({...b}));
+}
+function save(){localStorage.setItem(SK,JSON.stringify({books,nextId}));}
+
+function grouped(){
+  const m={};
+  books.forEach(b=>{if(!m[b.autor])m[b.autor]=[];m[b.autor].push(b);});
+  return Object.keys(m).sort((a,b)=>a.localeCompare(b,'cs')).map(a=>({autor:a,books:m[a]}));
+}
+function filtered(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const fa=document.getElementById('fAuthor').value;
+  const fz=document.getElementById('fZanr').value;
+  const fc=document.getElementById('fCetl').value;
+  return grouped().map(g=>{
+    if(fa&&g.autor!==fa)return null;
+    const bb=g.books.filter(b=>{
+      if(q&&!b.nazev.toLowerCase().includes(q)&&!b.autor.toLowerCase().includes(q))return false;
+      if(fz&&!b.zanr.toLowerCase().includes(fz.toLowerCase()))return false;
+      if(fc==='ano'&&!b.cetl)return false;
+      if(fc==='ne'&&b.cetl)return false;
+      if(fc==='mam'&&!b.mam)return false;
+      return true;
+    });
+    return bb.length?{autor:g.autor,books:bb}:null;
+  }).filter(Boolean);
+}
+
+function renderList(){
+  const gs=filtered();
+  const list=document.getElementById('bookList'),empty=document.getElementById('emptyState');
+  if(!gs.length){list.innerHTML='';empty.style.display='block';document.getElementById('resultCount').textContent='';updateStats();return;}
+  empty.style.display='none';
+  let num=1;
+  const ngs=gs.map(g=>({...g,books:g.books.map(b=>({...b,_n:num++}))}));
+  const tot=num-1;
+  document.getElementById('resultCount').textContent=tot<books.length?`Zobrazeno ${tot} z ${books.length} knih`:'';
+  list.innerHTML=ngs.map(g=>renderGroup(g)).join('');
+  updateStats();
+}
+
+function renderGroup(g){
+  const col=collapsed.has(g.autor);
+  const rc=g.books.filter(b=>b.cetl).length;
+  const aid=CSS.escape(g.autor);
+  return `<div class="author-group">
+    <div class="author-header${col?' collapsed':''}" id="ah-${aid}" data-autor="${esc(g.autor)}">
+      <div class="author-toggle" onclick="toggleCol(${jsonAttr(g.autor)})">
+        <span class="chevron">▾</span>
+        <span class="author-name-display">${esc(g.autor)}</span>
+        <span class="author-count">${g.books.length} knih${rc?` · ${rc} ✓`:''}</span>
+      </div>
+      <div class="author-actions">
+        <button class="icon-btn" title="Přejmenovat" onclick="event.stopPropagation();startEditAuthor(this,${jsonAttr(g.autor)})">✏️</button>
+        <button class="icon-btn del" title="Smazat autora" onclick="event.stopPropagation();deleteAuthor(${jsonAttr(g.autor)})">🗑</button>
+      </div>
+    </div>
+    <div class="books-list${col?' hidden':''}" id="bl-${aid}">
+      ${g.books.map(b=>renderBook(b)).join('')}
+      <div class="add-book-row">
+        <input class="add-book-input" id="ab-${aid}" placeholder="+ Název nové knihy…" onkeydown="if(event.key==='Enter')addBook(${jsonAttr(g.autor)})">
+        <button class="icon-btn" style="color:var(--gold)" onclick="addBook(${jsonAttr(g.autor)})">＋</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderBook(b){
+  return `<div class="book-row" id="br-${b.id}">
+    <span class="book-num">${b._n}</span>
+    <div class="book-info" onclick="openBook(${b.id})">
+      <div class="book-title-display">${esc(b.nazev)}</div>
+      <div class="book-meta">
+        <span class="badge ${b.cetl?'badge-read':'badge-unread'}" onclick="event.stopPropagation();toggleCetl(${b.id})">${b.cetl?'✓ Přečteno':'Nepřečteno'}</span>
+        <span class="badge ${b.mam?'badge-own':'badge-nown'}" onclick="event.stopPropagation();toggleMam(${b.id})">${b.mam?'🏠 Vlastním':'Nevlastním'}</span>
+        <input class="zanr-input" value="${esc(b.zanr)}" placeholder="žánr…" title="Žánr" onclick="event.stopPropagation()" onchange="setZanr(${b.id},this.value)">
+        ${b.poznamky&&b.poznamky.length?'<span class="note-dot" title="Má poznámky"></span>':''}
+      </div>
+    </div>
+    <div class="book-actions">
+      <button class="icon-btn" title="Přejmenovat" onclick="startEditBook(${b.id})">✏️</button>
+      <button class="icon-btn del" title="Smazat" onclick="deleteBook(${b.id})">🗑</button>
+    </div>
+  </div>`;
+}
+
+function toggleCol(autor){
+  if(collapsed.has(autor))collapsed.delete(autor);else collapsed.add(autor);
+  renderList();
+}
+function toggleCetl(id){const b=books.find(x=>x.id===id);if(!b)return;b.cetl=!b.cetl;save();renderList();if(curId===id)refreshMBadges(b);}
+function toggleMam(id){const b=books.find(x=>x.id===id);if(!b)return;b.mam=!b.mam;save();renderList();if(curId===id)refreshMBadges(b);}
+function setZanr(id,v){const b=books.find(x=>x.id===id);if(!b)return;b.zanr=v.trim();save();populateFilters();}
+
+function startEditAuthor(btn, autor){
+  const row=btn.closest('.author-header');if(!row)return;
+  const nameEl=row.querySelector('.author-name-display');if(!nameEl)return;
+  const inp=document.createElement('input');
+  inp.className='author-edit-input';inp.value=autor;
+  nameEl.replaceWith(inp);inp.focus();inp.select();
+  const done=()=>{const nv=inp.value.trim();if(nv&&nv!==autor)renameAuthor(autor,nv);else renderList();};
+  inp.addEventListener('blur',done);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')done();if(e.key==='Escape')renderList();});
+}
+function renameAuthor(old,nw){books.forEach(b=>{if(b.autor===old)b.autor=nw;});save();populateFilters();renderList();}
+
+function startEditBook(id){
+  const b=books.find(x=>x.id===id);if(!b)return;
+  const row=document.getElementById('br-'+id);if(!row)return;
+  const titleEl=row.querySelector('.book-title-display');if(!titleEl)return;
+  const inp=document.createElement('input');
+  inp.className='book-title-input';inp.value=b.nazev;
+  titleEl.replaceWith(inp);inp.focus();inp.select();
+  const done=()=>{const nv=inp.value.trim();if(nv){b.nazev=nv;save();}renderList();};
+  inp.addEventListener('blur',done);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')done();if(e.key==='Escape')renderList();});
+}
+
+function showAddAuthor(){document.getElementById('addAuthWrap').style.display='flex';document.getElementById('newAuthInput').focus();}
+function hideAddAuthor(){document.getElementById('addAuthWrap').style.display='none';document.getElementById('newAuthInput').value='';}
+function confirmAddAuthor(){
+  const v=document.getElementById('newAuthInput').value.trim();if(!v)return;
+  if(books.some(b=>b.autor===v)){alert('Autor již existuje');return;}
+  books.push({id:nextId++,nazev:'Nová kniha',autor:v,mam:false,cetl:false,zanr:'',poznamky:[]});
+  save();populateFilters();renderList();hideAddAuthor();
+}
+function addBook(autor){
+  const inp=document.getElementById('ab-'+CSS.escape(autor));if(!inp)return;
+  const v=inp.value.trim();if(!v)return;
+  books.push({id:nextId++,nazev:v,autor,mam:false,cetl:false,zanr:'',poznamky:[]});
+  inp.value='';save();populateFilters();renderList();
+}
+function deleteBook(id){
+  const b=books.find(x=>x.id===id);if(!b)return;
+  if(!confirm(`Smazat "${b.nazev}"?`))return;
+  books=books.filter(x=>x.id!==id);save();renderList();
+  if(curId===id)closeModal('bOverlay');
+}
+function deleteAuthor(autor){
+  const cnt=books.filter(b=>b.autor===autor).length;
+  if(!confirm(`Smazat autora "${autor}" a ${cnt} knih?`))return;
+  books=books.filter(b=>b.autor!==autor);save();populateFilters();renderList();
+}
+
+/* Modal */
+function openBook(id){
+  const b=books.find(x=>x.id===id);if(!b)return;
+  curId=id;
+  document.getElementById('mTitle').textContent=b.nazev;
+  document.getElementById('mAuthor').textContent=b.autor;
+  refreshMBadges(b);
+  renderNotes(b);
+  document.getElementById('noteInput').value='';
+  document.getElementById('bOverlay').classList.add('active');
+  document.body.style.overflow='hidden';
+}
+function refreshMBadges(b){
+  document.getElementById('mBadges').innerHTML=`
+    <span class="badge ${b.cetl?'badge-read':'badge-unread'}" onclick="toggleCetl(${b.id})">${b.cetl?'✓ Přečteno':'Nepřečteno'}</span>
+    <span class="badge ${b.mam?'badge-own':'badge-nown'}" onclick="toggleMam(${b.id})">${b.mam?'🏠 Vlastním':'Nevlastním'}</span>
+    ${b.zanr?`<span class="zanr-tag" style="font-size:10px;background:var(--bg3);color:var(--text3);padding:2px 6px;border-radius:3px;border:1px solid var(--border)">${esc(b.zanr)}</span>`:''}`;
+}
+function closeModal(id){document.getElementById(id).classList.remove('active');document.body.style.overflow='';editingNote=null;}
+function maybeClose(e,id){if(e.target===e.currentTarget)closeModal(id);}
+
+/* Notes - plain bullets, no date, click to edit */
+function renderNotes(b){
+  const el=document.getElementById('notesList');if(!el)return;
+  if(!b.poznamky||!b.poznamky.length){
+    el.innerHTML='<div class="no-notes">Žádné poznámky. Přidejte první! 📝</div>';return;
+  }
+  el.innerHTML=`<div class="notes-label">Poznámky (${b.poznamky.length})</div>`+
+    b.poznamky.map((n,i)=>{
+      const txt=typeof n==='string'?n:(n.text||'');
+      if(editingNote===i)return `<div class="note-item">
+        <span class="note-bullet">•</span>
+        <textarea class="note-text-edit" id="ne-${i}" onkeydown="noteKD(event,${i})">${esc(txt)}</textarea>
+        <button class="note-del-btn" onclick="delNote(${i})" style="opacity:1">✕</button>
+      </div>`;
+      return `<div class="note-item">
+        <span class="note-bullet">•</span>
+        <div class="note-text-view" onclick="startEditN(${i})">${esc(txt)}</div>
+        <button class="note-del-btn" onclick="delNote(${i})">✕</button>
+      </div>`;
+    }).join('');
+  if(editingNote!==null){
+    const ta=document.getElementById('ne-'+editingNote);
+    if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}
+  }
+}
+function startEditN(i){editingNote=i;const b=books.find(x=>x.id===curId);if(b)renderNotes(b);}
+function noteKD(e,i){
+  if(e.key==='Escape'){saveNoteEdit(i);}
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){saveNoteEdit(i);}
+}
+function saveNoteEdit(i){
+  const ta=document.getElementById('ne-'+i);if(!ta)return;
+  const b=books.find(x=>x.id===curId);if(!b)return;
+  const v=ta.value.trim();
+  if(v)b.poznamky[i]=v;else b.poznamky.splice(i,1);
+  editingNote=null;save();renderNotes(b);renderList();
+}
+function addNote(){
+  const inp=document.getElementById('noteInput');
+  const v=inp.value.trim();if(!v||curId===null)return;
+  const b=books.find(x=>x.id===curId);if(!b)return;
+  b.poznamky.push(v);save();renderNotes(b);renderList();inp.value='';
+}
+function delNote(i){
+  const b=books.find(x=>x.id===curId);if(!b)return;
+  b.poznamky.splice(i,1);editingNote=null;save();renderNotes(b);renderList();
+}
+
+function populateFilters(){
+  const as=document.getElementById('fAuthor'),zs=document.getElementById('fZanr');
+  const auths=[...new Set(books.map(b=>b.autor))].sort((a,b)=>a.localeCompare(b,'cs'));
+  const zanry=[...new Set(books.map(b=>b.zanr).filter(Boolean))].sort();
+  const ca=as.value,cz=zs.value;
+  as.innerHTML='<option value="">Všichni autoři</option>'+auths.map(a=>`<option value="${esc(a)}"${a===ca?' selected':''}>${esc(a)}</option>`).join('');
+  zs.innerHTML='<option value="">Všechny žánry</option>'+zanry.map(z=>`<option value="${esc(z)}"${z===cz?' selected':''}>${esc(z)}</option>`).join('');
+}
+function updateStats(){
+  document.getElementById('sTotal').textContent=books.length;
+  document.getElementById('sRead').textContent=books.filter(b=>b.cetl).length;
+  document.getElementById('sOwn').textContent=books.filter(b=>b.mam).length;
+  document.getElementById('sAuth').textContent=new Set(books.map(b=>b.autor)).size;
+  document.getElementById('hCount').textContent=`(${books.length})`;
+}
+
+function exportJSON(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({books,nextId},null,2)],{type:'application/json'}));
+  a.download=`knihy_${new Date().toISOString().slice(0,10)}.json`;a.click();
+}
+function importJSON(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      if(d.books&&Array.isArray(d.books)){books=d.books;nextId=d.nextId||Math.max(...books.map(b=>b.id))+1;}
+      else if(Array.isArray(d)){books=d;nextId=Math.max(...books.map(b=>b.id))+1;}
+      else throw new Error('Neplatný formát');
+      // Normalize notes (old format had objects with .text)
+      books.forEach(b=>{if(b.poznamky)b.poznamky=b.poznamky.map(n=>typeof n==='string'?n:(n.text||''));});
+      save();populateFilters();renderList();alert(`✅ Importováno ${books.length} knih`);
+    }catch(err){alert('❌ Chyba: '+err.message);}
+  };
+  r.readAsText(f);inp.value='';
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function jsonAttr(v){return JSON.stringify(v).replace(/"/g,'&quot;');}
+window.addEventListener('scroll',()=>document.getElementById('scrollBtn').classList.toggle('show',scrollY>300));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(editingNote!==null){saveNoteEdit(editingNote);}else{closeModal('bOverlay');}}});
+document.getElementById('noteInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))addNote();});
+document.getElementById('newAuthInput').addEventListener('keydown',e=>{if(e.key==='Enter')confirmAddAuthor();if(e.key==='Escape')hideAddAuthor();});
+
+
+load();populateFilters();renderList();
+
+// Registrace Service Workeru (jen na vlastní doméně, ne file:// ani náhledech)
+const _swOk = location.protocol !== 'file:' && !location.hostname.includes('claudeusercontent.com');
+if ('serviceWorker' in navigator && _swOk) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => console.log('[SW] Registered:', r.scope))
+      .catch(e => console.warn('[SW] Registration failed:', e));
+  });
+}
+</script>
+</body>
+</html>
